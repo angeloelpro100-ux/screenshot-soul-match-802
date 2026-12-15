@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project architecture
+- Keep gift schemas and client-safe rules in src/lib/wrapped.ts; use TanStack server functions for capability-verified storage and gift access.
+- Gifts and media are private by default with no anonymous table or bucket listing; recipient UUID links expose published gifts only and hashed edit tokens authorize draft writes.
+- Keep the seven manual story screens in one shared Experience used by previews and recipient pages so audio and collage behavior stay consistent.
+- All palette values and page styling live in src/styles.css with semantic oklch tokens; use the shared Brand for visual consistency.

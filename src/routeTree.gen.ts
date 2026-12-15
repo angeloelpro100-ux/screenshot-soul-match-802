@@ -10,33 +10,53 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CrearRouteImport } from './routes/crear'
+import { Route as VerIdRouteImport } from './routes/ver.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CrearRoute = CrearRouteImport.update({
+  id: '/crear',
+  path: '/crear',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerIdRoute = VerIdRouteImport.update({
+  id: '/ver/$id',
+  path: '/ver/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/crear': typeof CrearRoute
+  '/ver/$id': typeof VerIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/crear': typeof CrearRoute
+  '/ver/$id': typeof VerIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/crear': typeof CrearRoute
+  '/ver/$id': typeof VerIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/crear' | '/ver/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/crear' | '/ver/$id'
+  id: '__root__' | '/' | '/crear' | '/ver/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CrearRoute: typeof CrearRoute
+  VerIdRoute: typeof VerIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +68,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/crear': {
+      id: '/crear'
+      path: '/crear'
+      fullPath: '/crear'
+      preLoaderRoute: typeof CrearRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ver/$id': {
+      id: '/ver/$id'
+      path: '/ver/$id'
+      fullPath: '/ver/$id'
+      preLoaderRoute: typeof VerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CrearRoute: CrearRoute,
+  VerIdRoute: VerIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
