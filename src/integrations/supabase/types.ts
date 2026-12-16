@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           content: NonNullable<Json>
           created_at: string
+          draft: Json | null
           edit_hash: string
           id: string
           published: boolean
@@ -26,6 +27,7 @@ export type Database = {
         Insert: {
           content?: NonNullable<Json>
           created_at?: string
+          draft?: Json | null
           edit_hash: string
           id?: string
           published?: boolean
@@ -33,6 +35,7 @@ export type Database = {
         Update: {
           content?: NonNullable<Json>
           created_at?: string
+          draft?: Json | null
           edit_hash?: string
           id?: string
           published?: boolean

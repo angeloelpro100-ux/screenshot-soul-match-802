@@ -8,6 +8,13 @@
       "when": 1797303318160,
       "tag": "0000_create_wrapped_gifts",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797396317830,
+      "tag": "0001_add_gift_draft",
+      "breakpoints": true
     }
   ]
 }
