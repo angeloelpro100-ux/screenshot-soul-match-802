@@ -1,11 +1,17 @@
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
-import { giftSchema } from './wrapped';
+import { draftSchema, giftSchema, type Gift } from './wrapped';
 const credentials = z.object({ id: z.uuid(), token: z.uuid() });
 async function hashToken(token: string) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
+const isLink = (value: string) => /^https:\/\//.test(value);
+/** Stored files of a gift; a pasted video link is not a stored file. */
+function filePaths(gift: Pick<Gift, 'cover' | 'song' | 'voice' | 'video' | 'photos'>) {
+  return [gift.cover, gift.song, gift.voice, gift.video, ...gift.photos.map(p => p.url)].filter(p => p && !isLink(p));
+}
+const owned = (id: string, path: string) => path.startsWith(`${id}/`) && !path.includes('..');
 export const createDraft = createServerFn({ method: 'POST' }).handler(async () => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const token = crypto.randomUUID();
@@ -13,20 +19,45 @@ export const createDraft = createServerFn({ method: 'POST' }).handler(async () =
   if (error || !data) throw new Error('No pudimos preparar tu regalo. Inténtalo otra vez.');
   return { id: data.id, token };
 });
-export const prepareUpload = createServerFn({ method: 'POST' }).inputValidator(credentials.extend({ extension: z.enum(['jpg', 'jpeg', 'png', 'webp', 'mp3', 'm4a', 'webm', 'ogg', 'wav']) })).handler(async ({ data }) => {
+export const prepareUpload = createServerFn({ method: 'POST' }).inputValidator(credentials.extend({ extension: z.enum(['jpg', 'jpeg', 'png', 'webp', 'mp3', 'm4a', 'webm', 'ogg', 'wav', 'mp4', 'mov']) })).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: gift } = await supabaseAdmin.from('wrapped_gifts').select('id').eq('id', data.id).eq('edit_hash', await hashToken(data.token)).eq('published', false).maybeSingle();
+  const { data: gift } = await supabaseAdmin.from('wrapped_gifts').select('id').eq('id', data.id).eq('edit_hash', await hashToken(data.token)).maybeSingle();
   if (!gift) throw new Error('No se pudo verificar tu borrador.');
   const path = `${data.id}/${crypto.randomUUID()}.${data.extension}`;
   const { data: upload, error } = await supabaseAdmin.storage.from('wrapped-media').createSignedUploadUrl(path);
   if (error || !upload) throw new Error('No pudimos preparar el archivo.');
   return { path, signedUrl: upload.signedUrl };
 });
+/** Autosave: keeps the editor's work in progress without changing what the recipient sees. */
+export const saveDraft = createServerFn({ method: 'POST' }).inputValidator(credentials.extend({ content: draftSchema })).handler(async ({ data }) => {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  if (filePaths(data.content).some(p => !owned(data.id, p))) throw new Error('Vuelve a subir los archivos de tu regalo.');
+  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').update({ draft: data.content }).eq('id', data.id).eq('edit_hash', await hashToken(data.token)).select('id').maybeSingle();
+  if (error || !row) throw new Error('No pudimos guardar tus cambios.');
+  return true;
+});
+/** Reopens the editor's saved work. Only the edit token gives access. */
+export const loadDraft = createServerFn({ method: 'POST' }).inputValidator(credentials).handler(async ({ data }) => {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').select('draft, content, published').eq('id', data.id).eq('edit_hash', await hashToken(data.token)).maybeSingle();
+  if (error) throw new Error('No pudimos recuperar tu regalo guardado.');
+  if (!row) return null;
+  const parsed = draftSchema.safeParse(row.draft ?? (row.published ? row.content : null));
+  const gift = parsed.success ? parsed.data : null;
+  const urls: Record<string, string> = {};
+  const paths = gift ? filePaths(gift).filter(p => owned(data.id, p)) : [];
+  if (paths.length) {
+    const { data: signed, error: signError } = await supabaseAdmin.storage.from('wrapped-media').createSignedUrls(paths, 86400);
+    if (signError) throw new Error('No pudimos recuperar los archivos de tu regalo.');
+    for (const item of signed ?? []) if (item.path && item.signedUrl) urls[item.path] = item.signedUrl;
+  }
+  return { gift, published: row.published, urls };
+});
+/** Publishes the gift, or updates an already shared link with the latest changes. */
 export const publishGift = createServerFn({ method: 'POST' }).inputValidator(credentials.extend({ content: giftSchema })).handler(async ({ data }) => {
   const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const paths = [data.content.cover, data.content.song, data.content.voice, ...data.content.photos.map(p => p.url)].filter(Boolean);
-  if (paths.some(p => !p.startsWith(`${data.id}/`) || p.includes('..'))) throw new Error('Vuelve a subir los archivos de tu regalo.');
-  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').update({ content: data.content, published: true }).eq('id', data.id).eq('edit_hash', await hashToken(data.token)).eq('published', false).select('id').maybeSingle();
+  if (filePaths(data.content).some(p => !owned(data.id, p))) throw new Error('Vuelve a subir los archivos de tu regalo.');
+  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').update({ content: data.content, draft: data.content, published: true }).eq('id', data.id).eq('edit_hash', await hashToken(data.token)).select('id').maybeSingle();
   if (error || !row) throw new Error('No pudimos publicar el regalo. Revisa tu conexión.');
   return row.id;
 });
@@ -38,12 +69,12 @@ export const readGift = createServerFn({ method: 'GET' }).inputValidator(z.objec
   if (!row) return null;
   const gift = giftSchema.parse(row.content);
   const resolve = async (path: string) => {
-    if (!path) return '';
-    if (!path.startsWith(`${data.id}/`) || path.includes('..')) throw new Error('Archivo no válido');
+    if (!path || isLink(path)) return path;
+    if (!owned(data.id, path)) throw new Error('Archivo no válido');
     const { data: signed, error: signError } = await supabaseAdmin.storage.from('wrapped-media').createSignedUrl(path, 86400);
     if (signError || !signed) throw new Error('No pudimos abrir un archivo del regalo.');
     return signed.signedUrl;
   };
-  const [cover, song, voice, photos] = await Promise.all([resolve(gift.cover), resolve(gift.song), resolve(gift.voice), Promise.all(gift.photos.map(async p => ({ ...p, url: await resolve(p.url) })))]);
-  return { ...gift, cover, song, voice, photos };
+  const [cover, song, voice, video, photos] = await Promise.all([resolve(gift.cover), resolve(gift.song), resolve(gift.voice), resolve(gift.video), Promise.all(gift.photos.map(async p => ({ ...p, url: await resolve(p.url) })))]);
+  return { ...gift, cover, song, voice, video, photos };
 });
