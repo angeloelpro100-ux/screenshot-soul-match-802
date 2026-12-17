@@ -364,3 +364,5 @@ em { font-weight: 400; color: var(--rose); }
 .new-gift { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; }
 .field-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
 @media (max-width: 640px) { .field-trio { grid-template-columns: 1fr; } .feature-card>.feature-number { z-index: 1; } }
+.subheading strong { font-weight: 500; display: inline-flex; align-items: center; }
+.form-lilies { width: 140px; height: 140px; right: -52px; top: -54px; }.form-topline { padding-right: 74px; }

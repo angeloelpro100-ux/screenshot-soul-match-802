@@ -58,12 +58,20 @@ export function Experience({ gift, onClose, demo = false }: { gift: Gift; onClos
     if (muted) { wire(); setMuted(false); }
     audio.muted = false; audio.play().then(() => setAudioError('')).catch(() => setAudioError('No pudimos reproducir la nota de voz.'));
   }
+  /** Recordings report no length until the browser is sent to the end once. */
+  function readDuration(audio: HTMLAudioElement) {
+    if (Number.isFinite(audio.duration)) { setDuration(audio.duration); return; }
+    if (audio.readyState < 1 || !audio.paused) return;
+    audio.addEventListener('durationchange', () => { if (Number.isFinite(audio.duration)) audio.currentTime = 0; }, { once: true }); audio.currentTime = 1e101;
+  }
+  // The file can finish loading before the page is interactive, so the length is also read on arrival.
+  useEffect(() => { if (voice.current) readDuration(voice.current); }, [gift.voice]);
   function restart() { voice.current?.pause(); setStarted(false); setSlide(0); }
 
   return <div className={`story story-${slide}`}>
     {gift.song && <audio ref={song} src={gift.song} crossOrigin="anonymous" preload="auto" onLoadedMetadata={seekStart} onEnded={() => { seekStart(); if (started && !muted && !videoActive) playSong(); }} onError={() => setAudioError('La canción no está disponible. Puedes seguir viendo tu regalo.')}/>}
     {gift.voice && <audio ref={voice} src={gift.voice} preload="metadata"
-      onLoadedMetadata={e => { const audio = e.currentTarget; if (Number.isFinite(audio.duration)) { setDuration(audio.duration); return; } /* Recordings report no length until the browser is sent to the end once. */ audio.addEventListener('durationchange', () => { if (Number.isFinite(audio.duration)) { setDuration(audio.duration); audio.currentTime = 0; } }, { once: true }); audio.currentTime = 1e101; }}
+      onLoadedMetadata={e => readDuration(e.currentTarget)} onDurationChange={e => { if (Number.isFinite(e.currentTarget.duration)) setDuration(e.currentTarget.duration); }}
       onTimeUpdate={e => setVoiceTime(e.currentTarget.currentTime)} onPlay={() => setVoicePlaying(true)} onPause={() => setVoicePlaying(false)} onEnded={() => setVoicePlaying(false)}/>}
     <header className="story-header"><div className="story-progress" aria-label={`Pantalla ${slide + 1} de 7`}>{slideNames.map((name, i) => <button key={name} aria-label={`Ir a ${name}`} onClick={() => i === 1 && slide === 0 ? open() : setSlide(i)}><span className={i <= slide ? 'filled' : ''}/></button>)}</div><div className="story-topline"><span><Heart size={14}/> nuestro wrapped {demo && <small>· EJEMPLO</small>}</span><div><button onClick={toggleMute} aria-pressed={muted} aria-label={muted ? 'Activar sonido' : 'Silenciar sonido'}>{muted ? <VolumeX size={19}/> : <Volume2 size={19}/>}</button>{onClose && <button onClick={onClose} aria-label="Cerrar experiencia"><X size={20}/></button>}</div></div></header>
     {audioError && <p className="story-audio-error" role="status">{audioError}</p>}
