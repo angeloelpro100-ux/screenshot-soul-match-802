@@ -366,3 +366,20 @@ em { font-weight: 400; color: var(--rose); }
 @media (max-width: 640px) { .field-trio { grid-template-columns: 1fr; } .feature-card>.feature-number { z-index: 1; } }
 .subheading strong { font-weight: 500; display: inline-flex; align-items: center; }
 .form-lilies { width: 140px; height: 140px; right: -52px; top: -54px; }.form-topline { padding-right: 74px; }
+/* Canciones que me recuerdan a ti */
+.story-songs { background: var(--blush); }
+.songs-slide h2 { margin: 26px 0 12px; font-size: 36px; }.songs-hint { font-size: 10px; color: var(--muted-foreground); margin-bottom: 20px; position: relative; z-index: 3; }
+.song-list { width: 100%; display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 5; }
+.song-card { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 9px 12px 9px 9px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; text-align: left; color: var(--foreground); box-shadow: 0 5px 14px var(--shadow-ink); transition: border-color .2s, background .2s; }
+.song-card:disabled { opacity: .75; }
+.song-card.chosen { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+.song-art { width: 56px; height: 56px; border-radius: 7px; background: var(--secondary); color: var(--rose); display: grid; place-items: center; overflow: hidden; }.song-art img { width: 100%; height: 100%; object-fit: cover; }
+.song-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }.song-text strong { font-family: var(--font-serif); font-size: 18px; font-weight: 500; line-height: 1.15; overflow-wrap: anywhere; }.song-text>span { font-size: 11px; font-weight: 500; letter-spacing: .3px; color: var(--primary); overflow-wrap: anywhere; }.song-text em { font-size: 10px; line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.song-card.chosen .song-text>span,.song-card.chosen .song-text em { color: var(--primary-foreground); }
+.song-state { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 34px; color: var(--primary); }.song-state small { font-size: 7px; letter-spacing: .8px; text-transform: uppercase; }.song-card.chosen .song-state { color: var(--primary-foreground); }
+.song-editor { border: 1px solid var(--border); border-radius: 8px; padding: 4px 14px 14px; margin: 16px 0; min-width: 0; }.song-editor legend { font-size: 9px; letter-spacing: 1.4px; color: var(--rose); padding: 0 6px; }
+.editor-form .song-editor label:not(.mini-upload) { margin: 12px 0; }
+.song-editor-files { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.editor-form label.mini-upload { position: relative; display: inline-flex; flex-direction: row; align-items: center; gap: 7px; margin: 0; padding: 8px 12px; border: 1px dashed var(--rose); border-radius: 7px; background: var(--muted); color: var(--primary); font-size: 10px; cursor: pointer; }
+.editor-form label.mini-upload input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; cursor: pointer; }.mini-upload:focus-within { outline: 2px solid var(--ring); }.mini-upload img { width: 26px; height: 26px; object-fit: cover; border-radius: 4px; }
+.song-editor-remove { background: none; border: none; color: var(--primary); display: grid; place-items: center; width: 28px; height: 28px; }

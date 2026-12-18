@@ -8,8 +8,8 @@ async function hashToken(token: string) {
 }
 const isLink = (value: string) => /^https:\/\//.test(value);
 /** Stored files of a gift; a pasted video link is not a stored file. */
-function filePaths(gift: Pick<Gift, 'cover' | 'song' | 'voice' | 'video' | 'photos'>) {
-  return [gift.cover, gift.song, gift.voice, gift.video, ...gift.photos.map(p => p.url)].filter(p => p && !isLink(p));
+function filePaths(gift: Pick<Gift, 'cover' | 'song' | 'voice' | 'video' | 'photos' | 'songs'>) {
+  return [gift.cover, gift.song, gift.voice, gift.video, ...gift.photos.map(p => p.url), ...gift.songs.flatMap(s => [s.url, s.cover])].filter(p => p && !isLink(p));
 }
 const owned = (id: string, path: string) => path.startsWith(`${id}/`) && !path.includes('..');
 export const createDraft = createServerFn({ method: 'POST' }).handler(async () => {
@@ -47,9 +47,12 @@ export const loadDraft = createServerFn({ method: 'POST' }).inputValidator(crede
   const urls: Record<string, string> = {};
   const paths = gift ? filePaths(gift).filter(p => owned(data.id, p)) : [];
   if (paths.length) {
-    const { data: signed, error: signError } = await supabaseAdmin.storage.from('wrapped-media').createSignedUrls(paths, 86400);
-    if (signError) throw new Error('No pudimos recuperar los archivos de tu regalo.');
-    for (const item of signed ?? []) if (item.path && item.signedUrl) urls[item.path] = item.signedUrl;
+    // Albums have no size limit, so addresses are requested in groups.
+    for (let i = 0; i < paths.length; i += 200) {
+      const { data: signed, error: signError } = await supabaseAdmin.storage.from('wrapped-media').createSignedUrls(paths.slice(i, i + 200), 86400);
+      if (signError) throw new Error('No pudimos recuperar los archivos de tu regalo.');
+      for (const item of signed ?? []) if (item.path && item.signedUrl) urls[item.path] = item.signedUrl;
+    }
   }
   return { gift, published: row.published, urls };
 });
@@ -68,13 +71,19 @@ export const readGift = createServerFn({ method: 'GET' }).inputValidator(z.objec
   if (error) throw new Error('No pudimos abrir el regalo. Inténtalo de nuevo.');
   if (!row) return null;
   const gift = giftSchema.parse(row.content);
-  const resolve = async (path: string) => {
-    if (!path || isLink(path)) return path;
-    if (!owned(data.id, path)) throw new Error('Archivo no válido');
-    const { data: signed, error: signError } = await supabaseAdmin.storage.from('wrapped-media').createSignedUrl(path, 86400);
+  const paths = [...new Set(filePaths(gift))];
+  if (paths.some(p => !owned(data.id, p))) throw new Error('Archivo no válido');
+  // Albums have no size limit, so addresses are requested in groups instead of one request per photo.
+  const urls = new Map<string, string>();
+  for (let i = 0; i < paths.length; i += 200) {
+    const { data: signed, error: signError } = await supabaseAdmin.storage.from('wrapped-media').createSignedUrls(paths.slice(i, i + 200), 86400);
     if (signError || !signed) throw new Error('No pudimos abrir un archivo del regalo.');
-    return signed.signedUrl;
+    for (const item of signed) if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
+  }
+  const resolve = (path: string) => {
+    if (!path || isLink(path)) return path;
+    const url = urls.get(path); if (!url) throw new Error('No pudimos abrir un archivo del regalo.');
+    return url;
   };
-  const [cover, song, voice, video, photos] = await Promise.all([resolve(gift.cover), resolve(gift.song), resolve(gift.voice), resolve(gift.video), Promise.all(gift.photos.map(async p => ({ ...p, url: await resolve(p.url) })))]);
-  return { ...gift, cover, song, voice, video, photos };
+  return { ...gift, cover: resolve(gift.cover), song: resolve(gift.song), voice: resolve(gift.voice), video: resolve(gift.video), photos: gift.photos.map(p => ({ ...p, url: resolve(p.url) })), songs: gift.songs.map(s => ({ ...s, linked: isLink(s.url), url: resolve(s.url), cover: resolve(s.cover) })) };
 });

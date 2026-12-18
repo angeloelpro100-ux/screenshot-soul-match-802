@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysTogether, musicStart, musicVolume, giftSchema, demoGift, slideNames, templateGift, videoEmbed } from '@/lib/wrapped';
+import { daysTogether, musicStart, musicVolume, giftSchema, demoGift, emptySong, slideNames, storySlides, templateGift, videoEmbed } from '@/lib/wrapped';
 describe('Wrapped rules', () => {
  it('counts complete days since the relationship began', () => { expect(daysTogether('2026-01-01', new Date('2026-01-11T15:00:00Z'))).toBe(10); });
  it('does not count negative days', () => { expect(daysTogether('2027-01-01', new Date('2026-01-01'))).toBe(0); });
@@ -8,7 +8,10 @@ describe('Wrapped rules', () => {
  it('silence overrides the music volume', () => { expect(musicVolume(true, false)).toBe(0); expect(musicVolume(true, true)).toBe(0); });
  it('ducks music during voice and restores it afterward', () => { expect(musicVolume(false, true)).toBe(.15); expect(musicVolume(false, false)).toBe(.65); });
  it('accepts the requested 19 photo album', () => { expect(giftSchema.safeParse({ ...demoGift, photos: Array.from({ length: 19 }, () => ({ url: '', caption: '' })) }).success).toBe(true); });
- it('rejects an oversized album', () => { expect(giftSchema.safeParse({ ...demoGift, photos: Array.from({ length: 31 }, () => ({ url: '', caption: '' })) }).success).toBe(false); });
+ it('accepts an album with any number of photos', () => { const parsed = giftSchema.safeParse({ ...demoGift, photos: Array.from({ length: 250 }, () => ({ url: '', caption: '' })) }); expect(parsed.success).toBe(true); expect(parsed.data?.photos).toHaveLength(250); });
+ it('holds at most five songs that remind me of you', () => { const song = { ...emptySong, title: 'Sabor a mí', artist: 'Eydie Gormé', start: 12 }; expect(giftSchema.safeParse({ ...demoGift, songs: Array.from({ length: 5 }, () => song) }).success).toBe(true); expect(giftSchema.safeParse({ ...demoGift, songs: Array.from({ length: 6 }, () => song) }).success).toBe(false); });
+ it('shows the songs screen before the album only when there are songs', () => { expect(storySlides({ songs: [] }).map(s => s.key)).toEqual(['envelope', 'cover', 'time', 'numbers', 'moments', 'album', 'letter']); expect(storySlides({ songs: [emptySong] })).toHaveLength(7); expect(storySlides({ songs: [{ ...emptySong, title: 'Sabor a mí' }] }).map(s => s.key).slice(-3)).toEqual(['songs', 'album', 'letter']); });
+ it('opens gifts saved before the songs screen existed', () => { const { songs: _songs, ...old } = demoGift; expect(giftSchema.parse(old).songs).toEqual([]); });
  it('requires both names before publishing', () => { expect(giftSchema.safeParse({ ...demoGift, recipient: '' }).success).toBe(false); expect(giftSchema.safeParse({ ...demoGift, sender: '' }).success).toBe(false); });
  it('places the single album directly before the final letter', () => { expect(slideNames.slice(-2)).toEqual(['Nuestro álbum', 'Mi carta']); });
  it('silences the music while the video plays', () => { expect(musicVolume(false, false, true)).toBe(0); expect(musicVolume(false, true, true)).toBe(0); });
