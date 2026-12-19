@@ -369,7 +369,7 @@ em { font-weight: 400; color: var(--rose); }
 .form-lilies { width: 140px; height: 140px; right: -52px; top: -54px; }.form-topline { padding-right: 74px; }
 /* Canciones que me recuerdan a ti */
 .story-songs { background: var(--blush); }
-.songs-slide h2 { margin: 26px 0 12px; font-size: 36px; }.songs-hint { font-size: 10px; color: var(--muted-foreground); margin-bottom: 20px; position: relative; z-index: 3; }
+.songs-slide h2 { margin: 26px 0 12px; font-size: 36px; }.songs-hint { font-size: 12px; line-height: 1.5; max-width: 300px; color: var(--muted-foreground); margin-bottom: 20px; position: relative; z-index: 3; }
 .song-list { width: 100%; display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 5; }
 .song-card { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; padding: 9px 12px 9px 9px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; text-align: left; color: var(--foreground); box-shadow: 0 5px 14px var(--shadow-ink); transition: border-color .2s, background .2s; }
 .song-card:disabled { opacity: .75; }

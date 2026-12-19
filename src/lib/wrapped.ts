@@ -52,8 +52,8 @@ export function videoEmbed(url: string) {
   if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}?autoplay=1`;
   return null;
 }
-/** Order of the story: the envelope, the three-strand cord, the songs to choose from, then the rest. */
-export const slides = [{ key: 'envelope', name: 'El sobre' }, { key: 'cord', name: 'Cordón de tres dobleces' }, { key: 'songs', name: 'Canciones que me recuerdan a ti' }, { key: 'cover', name: 'Nuestra portada' }, { key: 'time', name: 'Tiempo juntos' }, { key: 'numbers', name: 'En cifras' }, { key: 'moments', name: 'Nuestros momentos' }, { key: 'album', name: 'Nuestro álbum' }, { key: 'letter', name: 'Mi carta' }] as const;
+/** Order of the story: the envelope, the songs to choose from, the three-strand cord, then the rest. */
+export const slides = [{ key: 'envelope', name: 'El sobre' }, { key: 'songs', name: 'Canciones que me recuerdan a ti' }, { key: 'cord', name: 'Cordón de tres dobleces' }, { key: 'cover', name: 'Nuestra portada' }, { key: 'time', name: 'Tiempo juntos' }, { key: 'numbers', name: 'En cifras' }, { key: 'moments', name: 'Nuestros momentos' }, { key: 'album', name: 'Nuestro álbum' }, { key: 'letter', name: 'Mi carta' }] as const;
 export const slideNames = slides.map(s => s.name);
 /** Songs that have something to show: a name or an audio. */
 export const shownSongs = (gift: Pick<Gift, 'songs'>) => gift.songs.filter(s => s.title.trim() || s.url);
