@@ -388,7 +388,7 @@ em { font-weight: 400; color: var(--rose); }
 /* Cordón de tres dobleces: the rope frame stretches with the screen, the text sits inside it. */
 .story-cord { background: var(--blush); }
 .story-content>.cord-slide { justify-content: center; gap: 16px; padding: 64px 58px; }
-.cord-frame { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); z-index: 1; pointer-events: none; filter: drop-shadow(0 6px 8px var(--shadow-ink)); }
+.cord-frame { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); z-index: 1; pointer-events: none; opacity: .9; }
 .cord-lilies-right { position: absolute; width: 190px; height: 190px; top: -58px; right: -70px; opacity: .7; transform: rotate(-105deg); z-index: 0; }
 .cord-lilies-left { position: absolute; width: 230px; height: 230px; bottom: -60px; left: -76px; opacity: .8; transform: scaleX(-1); z-index: 0; }
 .story .cord-title { font-family: var(--font-sans); font-size: 13px; font-weight: 600; letter-spacing: 5px; line-height: 1.4; color: var(--primary); }

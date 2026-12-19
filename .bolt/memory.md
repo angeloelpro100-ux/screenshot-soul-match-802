@@ -7,22 +7,22 @@
 
 ## Brand personality & voice
 
-- Intimate, sentimental, gift-oriented tone in Spanish. Elements have poetic names ("Cordón de tres dobleces", "Volver a sentirlo"). UI copy should stay warm and personal.
-
 ## Visual design & UX direction
 
 - Decorative slide-based experience with distinct screen kinds: `cord` (framed intro with knot ornament and verse), `songs` (up to 6 songs with playback from a start second), `letter` (closing with letter text, voice-note player, video, and final button).
-- Styling lives in `src/styles.css` via classes like `.cord-slide`, `.cord-frame`, `.cord-knot`, `.cord-title`, `.cord-verse`.
+- Cordón frame aesthetic now code-drawn rather than image-based: three braided strands (rosa, dorada, vino) forming a rounded frame with soft, loose, organic waves; small discreet knots where strands cross at the four corners; large central three-strand knot ornament kept; corner lilies kept. No hard shadow, slightly translucent rope styling.
+- The code-drawn frame lives in `src/components/brand.tsx` and is wired into the `cord` screen in `src/components/experience.tsx`; frame styles in `src/styles.css`. The old platform image (`cord-frame.asset.json`) is no longer rendered but intentionally kept in the project.
 
 ## Decisions, constraints & rationale
 
-- Hard constraint from user: never delete or modify the original photos, figures, moments, audio, video, or the original letter. Edits are code/structure only.
-- Platform asset references (`src/assets/cord-frame.asset.json`, `cord-knot.asset.json`, `memory.asset.json`) use a Lovable-only path prefix (`/__l5e/assets-v1/...`); they render inside the platform but break outside it. Known limitation, deliberately left untouched.
+- Hard constraint from user: never delete or modify the original photos, figures, moments, audio, video, or the original letter. Edits are code/structure only. Songs, Modo Rojo additions, and gift content must remain untouched.
+- User scoped a redesign to the Cordón border only; the solution replaced the platform-hosted frame image with a code-drawn border because the image asset can't be edited directly.
+- Platform asset references (`cord-knot.asset.json`, `memory.asset.json`, and formerly `cord-frame.asset.json`) use a Lovable-only path prefix (`/__l5e/assets-v1/...`); they render inside the platform but break outside it.
 - Song schema/data limits (max 6 songs; title, artist, cover, start second, note) are defined in `src/lib/wrapped.ts` (`songPick`, `maxSongs`); default letter text is in the same file (`letter` constant).
 - Dependency install: the standard installer fails on this project's lockfile format; the correct original package manager must be used. After install, the project compiles and passes 18 tests.
 
 ## Open questions & assumptions
 
-- Assumed "No preview available" was caused by missing dependencies (resolved by installing them); if it recurs, next suspect is platform-hosted media paths.
-- Which of the three areas (cord frame, songs, closing) the user wants redesigned next is undecided.
-- Whether decorative platform assets should ever be replaced with repo-local assets is unaddressed.
+- Whether decorative platform assets should ever be replaced with repo-local assets is unaddressed — the cord frame already moved to code; the knot ornament and memory assets still rely on platform paths.
+- Old `cord-frame.asset.json` kept as a fallback; user may want it removed later.
+- User has not yet given feedback on the new braided border look (looseness, knot placement, colors).
