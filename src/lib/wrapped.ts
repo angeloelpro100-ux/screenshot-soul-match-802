@@ -2,9 +2,11 @@ import memory from '@/assets/memory.asset.json';
 import { z } from 'zod';
 const media = z.string().max(500).refine(v => !v || /^\/__l5e\/assets-v1\//.test(v) || /^blob:/.test(v) || /^https:\/\/\S+$/.test(v) || /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.[a-z0-9]+$/.test(v), 'Archivo no válido');
 const count = z.number().int().min(0).max(999999999);
-/** One of the five songs of "Canciones que me recuerdan a ti". `linked` marks a pasted link instead of a stored file. */
+/** One of the songs of "Canciones que me recuerdan a ti". `linked` marks a pasted link instead of a stored file. */
 const songPick = z.object({ url: media, linked: z.boolean().default(false), title: z.string().max(120), artist: z.string().max(120), cover: media, start: z.number().min(0).max(36000), note: z.string().max(140) });
 export type SongPick = z.infer<typeof songPick>;
+/** How many songs the couple can choose from. */
+export const maxSongs = 6;
 export const emptySong: SongPick = { url: '', linked: false, title: '', artist: '', cover: '', start: 0, note: '' };
 export const giftSchema = z.object({
   recipient: z.string().trim().min(1, 'Escribe para quién es').max(80),
@@ -14,7 +16,7 @@ export const giftSchema = z.object({
   days: z.number().int().min(0).max(999999), kisses: count, loves: count, quieros: count.default(0),
   fact: z.string().max(250),
   moments: z.array(z.object({ title: z.string().max(180), date: z.string().max(80) })).max(5),
-  cover: media, photos: z.array(z.object({ url: media, caption: z.string().max(180) })), songs: z.array(songPick).max(5).default([]),
+  cover: media, photos: z.array(z.object({ url: media, caption: z.string().max(180) })), songs: z.array(songPick).max(maxSongs).default([]),
   song: media, voice: media, video: media.default(''), songStart: z.number().min(0).max(36000), letter: z.string().min(1, 'Escribe tu carta').max(15000),
 });
 /** Work in progress: same shape, but names, title and letter may still be empty. */
@@ -50,7 +52,8 @@ export function videoEmbed(url: string) {
   if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}?autoplay=1`;
   return null;
 }
-export const slides = [{ key: 'envelope', name: 'El sobre' }, { key: 'cover', name: 'Nuestra portada' }, { key: 'time', name: 'Tiempo juntos' }, { key: 'numbers', name: 'En cifras' }, { key: 'moments', name: 'Nuestros momentos' }, { key: 'songs', name: 'Canciones que me recuerdan a ti' }, { key: 'album', name: 'Nuestro álbum' }, { key: 'letter', name: 'Mi carta' }] as const;
+/** Order of the story: the envelope, the three-strand cord, the songs to choose from, then the rest. */
+export const slides = [{ key: 'envelope', name: 'El sobre' }, { key: 'cord', name: 'Cordón de tres dobleces' }, { key: 'songs', name: 'Canciones que me recuerdan a ti' }, { key: 'cover', name: 'Nuestra portada' }, { key: 'time', name: 'Tiempo juntos' }, { key: 'numbers', name: 'En cifras' }, { key: 'moments', name: 'Nuestros momentos' }, { key: 'album', name: 'Nuestro álbum' }, { key: 'letter', name: 'Mi carta' }] as const;
 export const slideNames = slides.map(s => s.name);
 /** Songs that have something to show: a name or an audio. */
 export const shownSongs = (gift: Pick<Gift, 'songs'>) => gift.songs.filter(s => s.title.trim() || s.url);
