@@ -388,9 +388,6 @@ em { font-weight: 400; color: var(--rose); }
 /* Cordón de tres dobleces: the rope frame stretches with the screen, the text sits inside it. */
 .story-cord { background: var(--blush); }
 .story-content>.cord-slide { justify-content: center; gap: 16px; padding: 64px 58px; }
-.cord-frame { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); z-index: 1; pointer-events: none; opacity: .9; }
-.cord-lilies-right { position: absolute; width: 190px; height: 190px; top: -58px; right: -70px; opacity: .7; transform: rotate(-105deg); z-index: 0; }
-.cord-lilies-left { position: absolute; width: 230px; height: 230px; bottom: -60px; left: -76px; opacity: .8; transform: scaleX(-1); z-index: 0; }
 .story .cord-title { font-family: var(--font-sans); font-size: 13px; font-weight: 600; letter-spacing: 5px; line-height: 1.4; color: var(--primary); }
 .cord-vow { font-family: var(--font-serif); font-style: italic; font-size: 27px; line-height: 1.2; }
 .cord-vow strong { color: var(--gold); font-weight: 600; }
@@ -399,3 +396,16 @@ em { font-weight: 400; color: var(--rose); }
 .cord-verse cite { display: block; margin-top: 9px; font-family: var(--font-sans); font-style: normal; font-size: 9px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--gold); }
 .cord-slide .button { margin-top: 6px; }
 @media (max-width: 380px), (max-height: 700px) { .story-content>.cord-slide { padding: 54px 48px; gap: 11px; }.cord-vow { font-size: 23px; }.cord-knot { width: 104px; height: 104px; }.cord-verse { font-size: 13px; } }
+
+/* Every wrap: corner lilies sit behind the content, the braided rope runs over the edges of the screen. */
+.story-stage { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.story-stage>.story-content { z-index: 1; }
+.stage-rope { position: absolute; left: -3px; top: -2px; width: calc(100% + 6px); height: calc(100% + 4px); max-width: none; z-index: 3; pointer-events: none; filter: drop-shadow(0 3px 4px var(--shadow-ink)); }
+.stage-lily { position: absolute; z-index: 0; pointer-events: none; object-fit: contain; filter: saturate(1.12) contrast(1.06) drop-shadow(0 4px 6px var(--shadow-ink)); }
+.stage-lily-br { width: 178px; height: 178px; right: -20px; bottom: -18px; }
+.stage-lily-tl { width: 146px; height: 146px; left: -20px; top: -16px; transform: scale(-1); }
+.stage-lily-tr { width: 122px; height: 122px; right: -16px; top: -14px; transform: scaleY(-1); }
+.stage-lily-bl { width: 138px; height: 138px; left: -16px; bottom: -14px; transform: scaleX(-1); }
+/* The content keeps clear of the rope. */
+.story .story-content>div:not(.cord-slide) { padding: 50px 44px 56px; }
+.story .story-content>.collage-slide { padding-left: 0; padding-right: 0; }.story .collage-slide h2 { margin-left: 44px; margin-right: 44px; }.story .photo-carousel { padding-left: 50px; padding-right: 50px; }
