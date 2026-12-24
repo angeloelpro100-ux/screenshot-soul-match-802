@@ -64,15 +64,11 @@ export const publishGift = createServerFn({ method: 'POST' }).inputValidator(cre
   if (error || !row) throw new Error('No pudimos publicar el regalo. Revisa tu conexión.');
   return row.id;
 });
-export const readGift = createServerFn({ method: 'GET' }).inputValidator(z.object({ id: z.uuid() })).handler(async ({ data }) => {
-  // The unguessable UUID is the recipient capability. No list or draft access is exposed.
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').select('content').eq('id', data.id).eq('published', true).maybeSingle();
-  if (error) throw new Error('No pudimos abrir el regalo. Inténtalo de nuevo.');
-  if (!row) return null;
-  const gift = giftSchema.parse(row.content);
+/** Signs every stored file of a gift so the browser can open it; the gift UUID is the key. */
+async function signedGift(id: string, content: unknown) {
+  const gift = giftSchema.parse(content);
   const paths = [...new Set(filePaths(gift))];
-  if (paths.some(p => !owned(data.id, p))) throw new Error('Archivo no válido');
+  if (paths.some(p => !owned(id, p))) throw new Error('Archivo no válido');
   // Albums have no size limit, so addresses are requested in groups instead of one request per photo.
   const urls = new Map<string, string>();
   for (let i = 0; i < paths.length; i += 200) {
@@ -86,4 +82,19 @@ export const readGift = createServerFn({ method: 'GET' }).inputValidator(z.objec
     return url;
   };
   return { ...gift, cover: resolve(gift.cover), song: resolve(gift.song), voice: resolve(gift.voice), video: resolve(gift.video), photos: gift.photos.map(p => ({ ...p, url: resolve(p.url) })), songs: gift.songs.map(s => ({ ...s, linked: isLink(s.url), url: resolve(s.url), cover: resolve(s.cover) })) };
+}
+export const readGift = createServerFn({ method: 'GET' }).inputValidator(z.object({ id: z.uuid() })).handler(async ({ data }) => {
+  // The unguessable UUID is the recipient capability. No list or draft access is exposed.
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').select('content').eq('id', data.id).eq('published', true).maybeSingle();
+  if (error) throw new Error('No pudimos abrir el regalo. Inténtalo de nuevo.');
+  if (!row) return null;
+  return signedGift(data.id, row.content);
+});
+/** The gift the home page opens: the most recently published one. No session involved. */
+export const readHomeGift = createServerFn({ method: 'GET' }).handler(async () => {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').select('id, content').eq('published', true).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error || !row) return null;
+  return signedGift(row.id, row.content);
 });

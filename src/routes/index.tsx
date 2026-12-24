@@ -1,13 +1,23 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { queryOptions } from '@tanstack/react-query';
 import { ArrowRight, Heart, Image, Music2, Sparkles, ArrowUpRight, LockKeyhole, Check } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Brand, Envelope, Lilies } from '@/components/brand';
 import { Experience } from '@/components/experience';
 import { demoGift, pageHead } from '@/lib/wrapped';
-export const Route = createFileRoute('/')({ head: () => pageHead('Nuestro Wrapped · Tu historia, hecha regalo', 'Convierte sus recuerdos en una experiencia romántica con fotos, música y una carta. Crea un enlace para regalar.'), component: Home });
+import { readHomeGift } from '@/lib/wrapped.functions';
+const homeGiftQuery = queryOptions({ queryKey: ['home-gift'], queryFn: async () => await readHomeGift(), staleTime: 60000 });
+export const Route = createFileRoute('/')({
+  head: () => pageHead('Nuestro Wrapped · Tu historia, hecha regalo', 'Convierte sus recuerdos en una experiencia romántica con fotos, música y una carta. Crea un enlace para regalar.'),
+  loader: async ({ context }) => context.queryClient.ensureQueryData(homeGiftQuery),
+  component: Home,
+});
 function Home() {
+  const gift = Route.useLoaderData();
   const [demo, setDemo] = useState(false);
+  // The home page is the gift itself when one is published; the landing stays as its fallback.
+  if (gift) return <div className="gift-page"><Experience gift={gift}/></div>;
   return <div className="home-page">
     <header className="site-header"><Brand/><span className="header-note">Un poquito de ustedes. Mucho amor.</span><Link to="/crear" className="button button-outline button-small">Crear mi Wrapped <ArrowUpRight size={16}/></Link></header>
     <main>
