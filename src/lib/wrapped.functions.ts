@@ -93,8 +93,11 @@ export const readGift = createServerFn({ method: 'GET' }).inputValidator(z.objec
 });
 /** The gift the home page opens: the most recently published one. No session involved. */
 export const readHomeGift = createServerFn({ method: 'GET' }).handler(async () => {
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').select('id, content').eq('published', true).order('created_at', { ascending: false }).limit(1).maybeSingle();
-  if (error || !row) return null;
-  return signedGift(row.id, row.content);
+  // The home page must never fail: with no database or no published gift it renders its own fallback.
+  try {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const { data: row, error } = await supabaseAdmin.from('wrapped_gifts').select('id, content').eq('published', true).order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (error || !row) return null;
+    return await signedGift(row.id, row.content);
+  } catch (e) { console.error(e); return null; }
 });
