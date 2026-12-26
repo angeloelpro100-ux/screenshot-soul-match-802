@@ -66,6 +66,7 @@ export const publishGift = createServerFn({ method: 'POST' }).inputValidator(cre
 });
 /** Signs every stored file of a gift so the browser can open it; the gift UUID is the key. */
 async function signedGift(id: string, content: unknown) {
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
   const gift = giftSchema.parse(content);
   const paths = [...new Set(filePaths(gift))];
   if (paths.some(p => !owned(id, p))) throw new Error('Archivo no válido');

@@ -10,8 +10,14 @@ import { readHomeGift } from '@/lib/wrapped.functions';
 const homeGiftQuery = queryOptions({ queryKey: ['home-gift'], queryFn: async () => await readHomeGift(), staleTime: 60000 });
 export const Route = createFileRoute('/')({
   head: () => pageHead('Nuestro Wrapped · Tu historia, hecha regalo', 'Convierte sus recuerdos en una experiencia romántica con fotos, música y una carta. Crea un enlace para regalar.'),
-  loader: async ({ context }) => context.queryClient.ensureQueryData(homeGiftQuery),
+  loader: async ({ context }) => {
+    // The home page must always render: a database or network failure falls back to the landing.
+    try { return await context.queryClient.ensureQueryData(homeGiftQuery); }
+    catch (e) { console.error(e); return null; }
+  },
   component: Home,
+  pendingComponent: () => <div className="gift-page" aria-busy="true"><Lilies className="story-lilies"/><Lilies className="story-lilies-top"/></div>,
+  errorComponent: () => <div className="home-page"><header className="site-header"><Brand/></header><main><section className="hero-section"><motion.div className="hero-copy"><h1>Hay historias que<br/>merecen volver<br/>a <em>sentirse.</em></h1><p>Recarga la página en un momento para ver su regalo.</p></motion.div></section></main></div>,
 });
 function Home() {
   const gift = Route.useLoaderData();
